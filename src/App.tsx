@@ -375,13 +375,18 @@ export default function App() {
                 />
               </Champ>
               <Champ theme={theme} label="Modèle vision">
-                <input
-                  value={modele}
-                  onChange={(e) => setModele(e.target.value)}
-                  onBlur={() => { try { localStorage.setItem("calorio.model", modele.trim() || "mistral-small-latest"); } catch {} }}
-                  placeholder="mistral-small-latest"
+                <select
+                  value={["mistral-small-latest", "mistral-medium-latest", "mistral-large-latest"].includes(modele) ? modele : "mistral-small-latest"}
+                  onChange={(e) => {
+                    setModele(e.target.value);
+                    try { localStorage.setItem("calorio.model", e.target.value); } catch {}
+                  }}
                   style={inputStyle(theme)}
-                />
+                >
+                  <option value="mistral-small-latest">Mistral Small — rapide et économique</option>
+                  <option value="mistral-medium-latest">Mistral Medium — équilibré</option>
+                  <option value="mistral-large-latest">Mistral Large — précision maximale</option>
+                </select>
               </Champ>
             </div>
             <div className="mt-3 flex items-center gap-2 text-xs" style={{ color: theme.fonce }}>
