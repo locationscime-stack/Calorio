@@ -555,9 +555,7 @@ export default function App() {
             <span style={{ color: "#ffd400" }}>Etduc</span>
           </a>
         </div>
-        <p className="pb-4 text-center text-[11px]" style={{ color: theme.fonce, opacity: 0.55 }}>
-          Analyse IA (Mistral Medium) via le serveur. Sans serveur (GitHub Pages seul) : analyse simulée en local.
-        </p>
+        
       </main>
     </div>
   );
