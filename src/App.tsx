@@ -449,9 +449,17 @@ export default function App() {
           <section className="rounded-3xl border p-5 shadow-sm" style={{ background: theme.card, borderColor: theme.doux }}>
             <div className="mb-4 flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-lg font-bold" style={{ color: theme.fonce }}>
-                  2 · {analyse.plat.nom}
-                </h2>
+                <input
+                  value={analyse.plat.nom}
+                  onChange={(e) =>
+                    setAnalyse((a) =>
+                      a ? { ...a, plat: { ...a.plat, nom: e.target.value } } : a
+                    )
+                  }
+                  className="w-full rounded-xl border px-3 py-2 text-lg font-bold"
+                  style={{ borderColor: theme.doux, background: theme.clair, color: theme.fonce }}
+                  aria-label="Nom du plat"
+                />
                 <div className="mt-1 text-xs" style={{ color: theme.fonce, opacity: 0.7 }}>
                   {analyse.source === "ia" ? "Analyse IA (Mistral)" : "Analyse simulée (démo)"} · confiance {analyse.confiance}% · ajustez les poids si besoin
                 </div>
