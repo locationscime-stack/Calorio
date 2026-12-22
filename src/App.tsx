@@ -72,7 +72,7 @@ export default function App() {
     try { return localStorage.getItem("calorio.apiKey") ?? ""; } catch { return ""; }
   });
   const [modele, setModele] = useState(() => {
-    try { return localStorage.getItem("calorio.model") ?? "mistral-small-latest"; } catch { return "mistral-small-latest"; }
+    try { return localStorage.getItem("calorio.model") ?? "mistral-medium-latest"; } catch { return "mistral-medium-latest"; }
   });
   const [erreurAnalyse, setErreurAnalyse] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -105,7 +105,7 @@ export default function App() {
     setErreurAnalyse(null);
     try {
       const imageReduite = await reduireImage(photo);
-      const plat = await analyserIA(imageReduite, cleApi.trim(), modele.trim() || "mistral-small-latest");
+      const plat = await analyserIA(imageReduite, cleApi.trim(), modele.trim() || "mistral-medium-latest");
       const p: Record<string, number> = {};
       plat.ingredients.forEach((i) => (p[i.nom] = i.g));
       setAnalyse({ plat, poids: p, confiance: 95, source: "ia" });
@@ -373,7 +373,7 @@ export default function App() {
               </Champ>
               <Champ theme={theme} label="Modèle vision">
                 <select
-                  value={["mistral-small-latest", "mistral-medium-latest", "mistral-large-latest"].includes(modele) ? modele : "mistral-small-latest"}
+                  value={["mistral-small-latest", "mistral-medium-latest", "mistral-large-latest"].includes(modele) ? modele : "mistral-medium-latest"}
                   onChange={(e) => {
                     setModele(e.target.value);
                     try { localStorage.setItem("calorio.model", e.target.value); } catch {}
@@ -381,7 +381,7 @@ export default function App() {
                   style={inputStyle(theme)}
                 >
                   <option value="mistral-small-latest">Mistral Small — rapide et économique</option>
-                  <option value="mistral-medium-latest">Mistral Medium — équilibré</option>
+                  <option value="mistral-medium-latest">Mistral Medium — équilibré (défaut)</option>
                   <option value="mistral-large-latest">Mistral Large — précision maximale</option>
                 </select>
               </Champ>

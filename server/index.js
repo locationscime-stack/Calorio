@@ -27,7 +27,7 @@ app.post("/api/analyze", async (req, res) => {
         Authorization: "Bearer " + cleApi,
       },
       body: JSON.stringify({
-        model: model || "mistral-small-latest",
+        model: model || "mistral-medium-latest",
         temperature: 0.2,
         messages: [
           {
