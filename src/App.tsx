@@ -174,7 +174,8 @@ export default function App() {
     setThemeId((th) => (th === "clair" ? "sombre" : th === "sombre" ? "licorne" : "clair"));
 
   useEffect(() => {
-    const abacus = "https://abacus.jasoncameron.dev/count/calorio-charlesetduc";
+    const abacus = "https://abacus.jasoncameron.dev";
+    const ns = "calorio-charlesetduc";
     const aujourdhui = new Date().toISOString().slice(0, 10);
     let dejaCompte = false;
     try { dejaCompte = localStorage.getItem("calorio-visit-day") === aujourdhui; } catch {}
@@ -188,12 +189,12 @@ export default function App() {
     (async () => {
       const moisCle = "visits-" + aujourdhui.slice(0, 7);
       if (!dejaCompte) {
-        await fetch(abacus + "/visits-total");
-        await fetch(abacus + "/" + moisCle);
+        await fetch(abacus + "/hit/" + ns + "/visits-total");
+        await fetch(abacus + "/hit/" + ns + "/" + moisCle);
         try { localStorage.setItem("calorio-visit-day", aujourdhui); } catch {}
       }
-      const total = await lire(abacus + "/visits-total");
-      const mois = await lire(abacus + "/" + moisCle);
+      const total = await lire(abacus + "/get/" + ns + "/visits-total");
+      const mois = await lire(abacus + "/get/" + ns + "/" + moisCle);
       setVisites({ total, mois });
     })();
   }, []);
