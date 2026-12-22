@@ -100,7 +100,7 @@ export default function App() {
     }, 1600);
   };
 
-  const setPoids = (nom: string, v: number) => {
+  const setPoidsIngredient = (nom: string, v: number) => {
     setAnalyse((a) => (a ? { ...a, poids: { ...a.poids, [nom]: v } } : a));
   };
 
@@ -419,14 +419,14 @@ export default function App() {
                         min={0}
                         max={Math.max(60, Math.round(ing.g * 2.5))}
                         value={q}
-                        onChange={(e) => setPoids(ing.nom, Number(e.target.value))}
+                        onChange={(e) => setPoidsIngredient(ing.nom, Number(e.target.value))}
                         className="flex-1"
                         style={{ accentColor: themeId === "licorne" ? theme.accent : theme.moyen }}
                       />
                       <input
                         type="number"
                         value={q}
-                        onChange={(e) => setPoids(ing.nom, Math.max(0, Number(e.target.value) || 0))}
+                        onChange={(e) => setPoidsIngredient(ing.nom, Math.max(0, Number(e.target.value) || 0))}
                         className="w-20 rounded-lg border px-2 py-1 text-right text-sm"
                         style={{ borderColor: theme.doux, background: theme.clair, color: theme.texte }}
                       />
