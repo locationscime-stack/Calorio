@@ -368,7 +368,7 @@ export default function App() {
           {enCours && (
             <div className="mt-4 space-y-2">
               <div className="text-sm italic" style={{ color: theme.moyen }}>
-                Analyse IA de la photo en cours…
+                Analyse de votre plat : reconnaissance du repas, analyse diététique en cours…
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ background: theme.doux }}>
                 <div className="h-full w-1/3 animate-pulse rounded-full" style={{ background: theme.moyen }} />
