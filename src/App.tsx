@@ -67,13 +67,6 @@ export default function App() {
   const [regime, setRegime] = useState("normal");
   const [journal, setJournal] = useState<Repas[]>([]);
   const [objectif, setObjectif] = useState(2200);
-  const [reglagesOuverts, setReglagesOuverts] = useState(false);
-  const [cleApi, setCleApi] = useState(() => {
-    try { return localStorage.getItem("calorio.apiKey") ?? ""; } catch { return ""; }
-  });
-  const [modele, setModele] = useState(() => {
-    try { return localStorage.getItem("calorio.model") ?? "mistral-medium-latest"; } catch { return "mistral-medium-latest"; }
-  });
   const [erreurAnalyse, setErreurAnalyse] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -105,7 +98,7 @@ export default function App() {
     setErreurAnalyse(null);
     try {
       const imageReduite = await reduireImage(photo);
-      const plat = await analyserIA(imageReduite, cleApi.trim(), modele.trim() || "mistral-medium-latest");
+      const plat = await analyserIA(imageReduite, "", "mistral-medium-latest");
       const p: Record<string, number> = {};
       plat.ingredients.forEach((i) => (p[i.nom] = i.g));
       setAnalyse({ plat, poids: p, confiance: 95, source: "ia" });
@@ -113,7 +106,7 @@ export default function App() {
       setErreurAnalyse(
         "Échec de l'analyse IA : " +
         (e instanceof Error ? e.message : String(e)) +
-        ". Sur GitHub Pages : ajoutez une clé Mistral dans les réglages (⚙️). Sur le déploiement Render, l'analyse passe par le serveur (aucune clé requise). Sinon, l'analyse de démo reste disponible."
+        ". L'analyse IA nécessite le serveur (déploiement Render). Sur GitHub Pages, ou si le serveur est indisponible, l'analyse de démo reste disponible."
       );
     }
     setEnCours(false);
@@ -313,14 +306,6 @@ export default function App() {
               {themeId === "clair" ? "☀️" : themeId === "sombre" ? "🌙" : "🦄"}
             </button>
             <button
-              onClick={() => setReglagesOuverts((o) => !o)}
-              className="rounded-full px-2.5 py-1.5 text-xs font-semibold"
-              style={{ background: theme.clair, color: theme.fonce }}
-              title="Réglages IA"
-            >
-              ⚙️
-            </button>
-            <button
               onClick={() => setProfilEcran(true)}
               className="rounded-full px-2.5 py-1.5 text-xs font-semibold"
               style={{ background: theme.clair, color: theme.fonce }}
@@ -341,61 +326,6 @@ export default function App() {
       </header>
 
       <main className="mx-auto max-w-3xl space-y-5 p-5">
-        {reglagesOuverts && (
-          <section className="rounded-3xl border p-5 shadow-sm" style={{ background: theme.card, borderColor: theme.doux }}>
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-bold uppercase tracking-wide" style={{ color: theme.fonce }}>
-                Réglages · Analyse IA
-              </h2>
-              <button
-                onClick={() => setReglagesOuverts(false)}
-                className="rounded-lg px-2 py-1 text-xs"
-                style={{ color: theme.fonce }}
-                aria-label="Fermer"
-              >
-                ✕
-              </button>
-            </div>
-            <p className="mb-3 text-xs" style={{ color: theme.fonce, opacity: 0.7 }}>
-              Sans clé API, l'analyse est simulée (démo). Avec une clé Mistral, la photo est réellement analysée par IA.
-              La clé reste sur votre appareil (stockage local), elle n'est jamais envoyée dans le repo.
-            </p>
-            <div className="space-y-3">
-              <Champ theme={theme} label="Clé API Mistral">
-                <input
-                  type="password"
-                  value={cleApi}
-                  onChange={(e) => setCleApi(e.target.value)}
-                  onBlur={() => { try { localStorage.setItem("calorio.apiKey", cleApi.trim()); } catch {} }}
-                  placeholder="sk-..."
-                  style={inputStyle(theme)}
-                />
-              </Champ>
-              <Champ theme={theme} label="Modèle vision">
-                <select
-                  value={["mistral-small-latest", "mistral-medium-latest", "mistral-large-latest"].includes(modele) ? modele : "mistral-medium-latest"}
-                  onChange={(e) => {
-                    setModele(e.target.value);
-                    try { localStorage.setItem("calorio.model", e.target.value); } catch {}
-                  }}
-                  style={inputStyle(theme)}
-                >
-                  <option value="mistral-small-latest">Mistral Small — rapide et économique</option>
-                  <option value="mistral-medium-latest">Mistral Medium — équilibré (défaut)</option>
-                  <option value="mistral-large-latest">Mistral Large — précision maximale</option>
-                </select>
-              </Champ>
-            </div>
-            <div className="mt-3 flex items-center gap-2 text-xs" style={{ color: theme.fonce }}>
-              <span
-                className="rounded-full px-3 py-1 font-bold text-white"
-                style={{ background: iaActive ? "#2e7d32" : "#cf4436" }}
-              >
-                {iaActive ? "IA activée (clé locale)" : "IA via serveur si déployé, sinon démo"}
-              </span>
-            </div>
-          </section>
-        )}
         {erreurAnalyse && (
           <div className="rounded-2xl p-4 text-sm" style={{ background: "#fdecea", color: "#b02a1f" }}>
             {erreurAnalyse}
@@ -438,7 +368,7 @@ export default function App() {
           {enCours && (
             <div className="mt-4 space-y-2">
               <div className="text-sm italic" style={{ color: theme.moyen }}>
-                {cleApi.trim() ? "Analyse IA de la photo en cours…" : "Analyse IA via le serveur, ou analyse de démo…"}
+                Analyse IA de la photo en cours…
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ background: theme.doux }}>
                 <div className="h-full w-1/3 animate-pulse rounded-full" style={{ background: theme.moyen }} />
@@ -626,8 +556,7 @@ export default function App() {
           </a>
         </div>
         <p className="pb-4 text-center text-[11px]" style={{ color: theme.fonce, opacity: 0.55 }}>
-          Sans clé API (réglages ⚙️) : analyse simulée en local. Avec une clé Mistral : reconnaissance réelle par IA.
-          En production sur un site public, passer par un proxy serveur pour protéger la clé.
+          Analyse IA (Mistral Medium) via le serveur. Sans serveur (GitHub Pages seul) : analyse simulée en local.
         </p>
       </main>
     </div>
