@@ -6,6 +6,8 @@ import { analyserIA, reduireImage } from "./lib/vision";
 import { THEMES } from "./themes";
 import type { Profil, Plat, Repas, ThemeId, Theme } from "./types";
 
+const CODE_ACCES = "2708";
+
 function Badge({ note }: { note: string }) {
   return (
     <div
@@ -68,6 +70,11 @@ export default function App() {
   const [journal, setJournal] = useState<Repas[]>([]);
   const [objectif, setObjectif] = useState(2200);
   const [erreurAnalyse, setErreurAnalyse] = useState<string | null>(null);
+  const [deverrouille, setDeverrouille] = useState(() => {
+    try { return localStorage.getItem("calorio-acces") === "ok"; } catch { return true; }
+  });
+  const [codeSaisi, setCodeSaisi] = useState("");
+  const [erreurCode, setErreurCode] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [pseudo, setPseudo] = useState("");
@@ -165,6 +172,70 @@ export default function App() {
   const cycleTheme = () =>
     setThemeId((th) => (th === "clair" ? "sombre" : th === "sombre" ? "licorne" : "clair"));
 
+  const partager = async () => {
+    const url = "https://calorio-3kns.onrender.com";
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Calorio", text: "Calorio — suivi alimentaire par photo", url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        alert("Lien copié : " + url);
+      }
+    } catch {
+      /* partage annule */
+    }
+  };
+
+  /* ---------- Écran code d'accès ---------- */
+  if (!deverrouille) {
+    const verifier = () => {
+      if (codeSaisi === CODE_ACCES) {
+        try { localStorage.setItem("calorio-acces", "ok"); } catch {}
+        setDeverrouille(true);
+      } else {
+        setErreurCode("Code incorrect. Réessayez.");
+      }
+    };
+    return (
+      <div
+        className="flex min-h-screen items-center justify-center p-5"
+        style={{ background: theme.pageBg ?? theme.page, color: theme.texte }}
+      >
+        <div className="w-full max-w-sm rounded-3xl border p-6 text-center shadow-lg" style={{ background: theme.card, borderColor: theme.doux }}>
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl text-3xl text-white" style={{ background: theme.moyen }}>
+            🔒
+          </div>
+          <h1 className="text-xl font-black" style={{ color: theme.fonce }}>Calorio</h1>
+          <p className="mt-1 text-sm" style={{ color: theme.fonce, opacity: 0.7 }}>
+            Entrez votre code d'accès à 4 chiffres
+          </p>
+          <input
+            inputMode="numeric"
+            pattern="[0-9]*"
+            maxLength={4}
+            value={codeSaisi}
+            onChange={(e) => { setCodeSaisi(e.target.value.replace(/D/g, "").slice(0, 4)); setErreurCode(null); }}
+            className="mt-5 w-full rounded-xl border px-4 py-3 text-center text-3xl font-black tracking-[0.5em]"
+            style={{ borderColor: theme.doux, background: theme.clair, color: theme.fonce }}
+            placeholder="••••"
+            aria-label="Code d'accès"
+          />
+          {erreurCode && (
+            <p className="mt-2 text-sm font-semibold" style={{ color: "#cf4436" }}>{erreurCode}</p>
+          )}
+          <button
+            onClick={verifier}
+            disabled={codeSaisi.length !== 4}
+            className="mt-4 h-11 w-full rounded-xl text-sm font-bold text-white shadow transition active:scale-95 disabled:opacity-50"
+            style={{ background: theme.fonce }}
+          >
+            Déverrouiller
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   /* ---------- Écran profil ---------- */
   if (profilEcran) {
     return (
@@ -183,6 +254,14 @@ export default function App() {
                 <div className="text-[11px]" style={{ color: theme.fonce, opacity: 0.7 }}>Créez votre profil</div>
               </div>
             </div>
+            <button
+              onClick={partager}
+              className="rounded-full px-2.5 py-1.5 text-xs font-semibold"
+              style={{ background: theme.clair, color: theme.fonce }}
+              title="Partager l'application"
+            >
+              📤
+            </button>
             <button
               onClick={cycleTheme}
               className="rounded-full px-3 py-1.5 text-xs font-semibold"
@@ -297,6 +376,14 @@ export default function App() {
                 {Math.round(consomme)} / {objectif} kcal
               </div>
             </div>
+            <button
+              onClick={partager}
+              className="rounded-full px-2.5 py-1.5 text-xs font-semibold"
+              style={{ background: theme.clair, color: theme.fonce }}
+              title="Partager l'application"
+            >
+              📤
+            </button>
             <button
               onClick={cycleTheme}
               className="rounded-full px-2.5 py-1.5 text-xs font-semibold"
