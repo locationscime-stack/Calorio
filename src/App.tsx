@@ -616,13 +616,17 @@ export default function App() {
         </section>
 
         <div className="flex items-center gap-2">
-          <span
-            className="inline-flex items-center rounded-full px-4 py-1.5 text-xs font-black tracking-wide"
+          <a
+            href="https://locationscime-stack.github.io/CharlesEtduc/"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center rounded-full px-4 py-1.5 text-xs font-black tracking-wide transition active:scale-95"
             style={{ background: "#22301c" }}
+            title="Page d'accueil CharlesEtduc"
           >
             <span style={{ color: "#ffffff" }}>by Charles</span>
             <span style={{ color: "#ffd400" }}>Etduc</span>
-          </span>
+          </a>
         </div>
         <p className="pb-4 text-center text-[11px]" style={{ color: theme.fonce, opacity: 0.55 }}>
           Sans clé API (réglages ⚙️) : analyse simulée en local. Avec une clé Mistral : reconnaissance réelle par IA.
