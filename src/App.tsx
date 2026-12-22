@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { PLATS } from "./data/plats";
 import { COULEURS, imcInfo, scoreABCF, totals } from "./lib/nutrition";
 import { compatibilite, REGIMES } from "./lib/regimes";
