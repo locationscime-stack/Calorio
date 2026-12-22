@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from "react";
 import { PLATS } from "./data/plats";
 import { COULEURS, imcInfo, scoreABCF, totals } from "./lib/nutrition";
 import { compatibilite, REGIMES } from "./lib/regimes";
+import { analyserIA } from "./lib/vision";
 import { THEMES } from "./themes";
 import type { Profil, Plat, Repas, ThemeId, Theme } from "./types";
 
@@ -45,13 +46,15 @@ const inputStyle = (theme: Theme): React.CSSProperties => ({
   width: "100%",
   borderRadius: "0.75rem",
   border: "1px solid " + theme.doux,
-  padding: "0.625rem 0.875rem",
+  padding: "0 0.875rem",
+  height: "2.75rem",
+  boxSizing: "border-box",
   background: theme.clair,
   color: theme.texte,
   outline: "none",
 });
 
-type Analyse = { plat: Plat; poids: Record<string, number>; confiance: number };
+type Analyse = { plat: Plat; poids: Record<string, number>; confiance: number; source: "ia" | "demo" };
 
 export default function App() {
   const [themeId, setThemeId] = useState<ThemeId>("clair");
@@ -64,6 +67,14 @@ export default function App() {
   const [regime, setRegime] = useState("vegetarien");
   const [journal, setJournal] = useState<Repas[]>([]);
   const [objectif, setObjectif] = useState(2200);
+  const [reglagesOuverts, setReglagesOuverts] = useState(false);
+  const [cleApi, setCleApi] = useState(() => {
+    try { return localStorage.getItem("calorio.apiKey") ?? ""; } catch { return ""; }
+  });
+  const [modele, setModele] = useState(() => {
+    try { return localStorage.getItem("calorio.model") ?? "mistral-small-latest"; } catch { return "mistral-small-latest"; }
+  });
+  const [erreurAnalyse, setErreurAnalyse] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [pseudo, setPseudo] = useState("");
@@ -86,16 +97,36 @@ export default function App() {
     reader.readAsDataURL(f);
   };
 
-  const analyser = () => {
+  const iaActive = cleApi.trim().length > 0;
+
+  const analyser = async () => {
     if (!photo) return;
     setEnCours(true);
     setAnalyse(null);
+    setErreurAnalyse(null);
+    if (iaActive) {
+      try {
+        const plat = await analyserIA(photo, cleApi.trim(), modele.trim() || "mistral-small-latest");
+        const p: Record<string, number> = {};
+        plat.ingredients.forEach((i) => (p[i.nom] = i.g));
+        setAnalyse({ plat, poids: p, confiance: 95, source: "ia" });
+      } catch (e) {
+        setErreurAnalyse(
+          "Échec de l'analyse IA : " +
+          (e instanceof Error ? e.message : String(e)) +
+          ". Vérifiez la clé API dans les réglages (icône ⚙️). Sans clé, l'analyse de démo reste disponible."
+        );
+      }
+      setEnCours(false);
+      return;
+    }
+    // Simulation (démo) : sélection pseudo-aléatoire stable dans la base locale
     const seed = photo.length % PLATS.length;
     setTimeout(() => {
       const plat = PLATS[(seed + new Date().getDate()) % PLATS.length];
       const p: Record<string, number> = {};
       plat.ingredients.forEach((i) => (p[i.nom] = i.g));
-      setAnalyse({ plat, poids: p, confiance: 88 + (seed % 9) });
+      setAnalyse({ plat, poids: p, confiance: 88 + (seed % 9), source: "demo" });
       setEnCours(false);
     }, 1600);
   };
@@ -180,7 +211,7 @@ export default function App() {
                   <button
                     key={s}
                     onClick={() => setSexe(s)}
-                    className="flex-1 rounded-xl py-2.5 text-sm font-semibold transition"
+                    className="h-11 flex-1 rounded-xl text-sm font-semibold transition"
                     style={{
                       border: "1px solid " + (sexe === s ? theme.moyen : theme.doux),
                       background: sexe === s ? theme.moyen : theme.clair,
@@ -230,14 +261,14 @@ export default function App() {
 
           <button
             onClick={terminerProfil}
-            className="mt-5 w-full rounded-xl py-3 text-sm font-bold text-white shadow transition active:scale-95"
+            className="mt-5 h-11 w-full rounded-xl text-sm font-bold text-white shadow transition active:scale-95"
             style={{ background: theme.fonce }}
           >
             Commencer
           </button>
           <button
             onClick={passerProfil}
-            className="mt-2 w-full rounded-xl py-2.5 text-sm font-semibold"
+            className="mt-1 h-11 w-full rounded-xl text-sm font-semibold"
             style={{ color: theme.moyen }}
           >
             Passer
@@ -284,6 +315,14 @@ export default function App() {
               {themeId === "clair" ? "☀️" : themeId === "sombre" ? "🌙" : "🦄"}
             </button>
             <button
+              onClick={() => setReglagesOuverts((o) => !o)}
+              className="rounded-full px-2.5 py-1.5 text-xs font-semibold"
+              style={{ background: theme.clair, color: theme.fonce }}
+              title="Réglages IA"
+            >
+              ⚙️
+            </button>
+            <button
               onClick={() => setProfilEcran(true)}
               className="rounded-full px-2.5 py-1.5 text-xs font-semibold"
               style={{ background: theme.clair, color: theme.fonce }}
@@ -304,6 +343,61 @@ export default function App() {
       </header>
 
       <main className="mx-auto max-w-3xl space-y-5 p-5">
+        {reglagesOuverts && (
+          <section className="rounded-3xl border p-5 shadow-sm" style={{ background: theme.card, borderColor: theme.doux }}>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-bold uppercase tracking-wide" style={{ color: theme.fonce }}>
+                Réglages · Analyse IA
+              </h2>
+              <button
+                onClick={() => setReglagesOuverts(false)}
+                className="rounded-lg px-2 py-1 text-xs"
+                style={{ color: theme.fonce }}
+                aria-label="Fermer"
+              >
+                ✕
+              </button>
+            </div>
+            <p className="mb-3 text-xs" style={{ color: theme.fonce, opacity: 0.7 }}>
+              Sans clé API, l'analyse est simulée (démo). Avec une clé Mistral, la photo est réellement analysée par IA.
+              La clé reste sur votre appareil (stockage local), elle n'est jamais envoyée dans le repo.
+            </p>
+            <div className="space-y-3">
+              <Champ theme={theme} label="Clé API Mistral">
+                <input
+                  type="password"
+                  value={cleApi}
+                  onChange={(e) => setCleApi(e.target.value)}
+                  onBlur={() => { try { localStorage.setItem("calorio.apiKey", cleApi.trim()); } catch {} }}
+                  placeholder="sk-..."
+                  style={inputStyle(theme)}
+                />
+              </Champ>
+              <Champ theme={theme} label="Modèle vision">
+                <input
+                  value={modele}
+                  onChange={(e) => setModele(e.target.value)}
+                  onBlur={() => { try { localStorage.setItem("calorio.model", modele.trim() || "mistral-small-latest"); } catch {} }}
+                  placeholder="mistral-small-latest"
+                  style={inputStyle(theme)}
+                />
+              </Champ>
+            </div>
+            <div className="mt-3 flex items-center gap-2 text-xs" style={{ color: theme.fonce }}>
+              <span
+                className="rounded-full px-3 py-1 font-bold text-white"
+                style={{ background: iaActive ? "#2e7d32" : "#cf4436" }}
+              >
+                {iaActive ? "IA activée" : "Mode démo"}
+              </span>
+            </div>
+          </section>
+        )}
+        {erreurAnalyse && (
+          <div className="rounded-2xl p-4 text-sm" style={{ background: "#fdecea", color: "#b02a1f" }}>
+            {erreurAnalyse}
+          </div>
+        )}
         <section className="rounded-3xl border p-5 shadow-sm" style={{ background: theme.card, borderColor: theme.doux }}>
           <h2 className="mb-3 text-sm font-bold uppercase tracking-wide" style={{ color: theme.fonce }}>
             1 · Photographiez votre plat
@@ -312,13 +406,13 @@ export default function App() {
           <div className="flex flex-wrap gap-3">
             <button
               onClick={() => fileRef.current?.click()}
-              className="rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow transition active:scale-95"
+              className="h-11 rounded-xl px-4 text-sm font-semibold text-white shadow transition active:scale-95"
               style={{ background: theme.moyen }}
             >
               📷 Prendre une photo
             </button>
             <label
-              className="cursor-pointer rounded-xl border px-4 py-2.5 text-sm font-semibold"
+              className="flex h-11 cursor-pointer items-center rounded-xl border px-4 text-sm font-semibold"
               style={{ borderColor: theme.moyen, color: theme.fonce }}
             >
               🖼 Importer une image
@@ -331,7 +425,7 @@ export default function App() {
               <button
                 onClick={analyser}
                 disabled={enCours}
-                className="rounded-xl px-6 py-2.5 text-sm font-semibold text-white shadow transition active:scale-95 disabled:opacity-60"
+                className="h-11 rounded-xl px-6 text-sm font-semibold text-white shadow transition active:scale-95 disabled:opacity-60"
                 style={{ background: theme.fonce }}
               >
                 {enCours ? "Analyse en cours…" : "Analyser le plat"}
@@ -341,7 +435,7 @@ export default function App() {
           {enCours && (
             <div className="mt-4 space-y-2">
               <div className="text-sm italic" style={{ color: theme.moyen }}>
-                Reconnaissance des aliments, estimation des volumes…
+                {iaActive ? "Analyse IA de la photo en cours…" : "Analyse de démo : reconnaissance des aliments, estimation des volumes…"}
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ background: theme.doux }}>
                 <div className="h-full w-1/3 animate-pulse rounded-full" style={{ background: theme.moyen }} />
@@ -358,7 +452,7 @@ export default function App() {
                   2 · {analyse.plat.nom}
                 </h2>
                 <div className="mt-1 text-xs" style={{ color: theme.fonce, opacity: 0.7 }}>
-                  Confiance de reconnaissance : {analyse.confiance}% · ajustez les poids si besoin
+                  {analyse.source === "ia" ? "Analyse IA (Mistral)" : "Analyse simulée (démo)"} · confiance {analyse.confiance}% · ajustez les poids si besoin
                 </div>
               </div>
               <Badge note={note} />
@@ -391,7 +485,7 @@ export default function App() {
                   className="rounded-full px-3 py-1 text-xs font-bold text-white"
                   style={{ background: compat ? "#2e7d32" : "#cf4436" }}
                 >
-                  {compat ? "✓ Comptable" : "✗ Non comptable"}
+                  {compat ? "✓ Compatible" : "✗ Non compatible"}
                 </span>
                 <span className="text-xs" style={{ color: theme.fonce, opacity: 0.7 }}>
                   {REGIMES.find((r) => r.id === regime)?.label}
@@ -447,7 +541,7 @@ export default function App() {
 
             <button
               onClick={ajouterJournal}
-              className="mt-5 w-full rounded-xl py-3 text-sm font-bold text-white shadow transition active:scale-95"
+              className="mt-5 h-11 w-full rounded-xl text-sm font-bold text-white shadow transition active:scale-95"
               style={{ background: themeId === "licorne" ? theme.accent : theme.fonce }}
             >
               Ajouter au journal ({Math.round(t.kcal)} kcal, note {note})
@@ -508,8 +602,8 @@ export default function App() {
         </section>
 
         <p className="pb-4 text-center text-[11px]" style={{ color: theme.fonce, opacity: 0.55 }}>
-          Démo : la reconnaissance du plat est simulée localement. En production, brancher une API de vision
-          (classification alimentaire + estimation de volume) et une base type CIQUAL/Open Food Facts.
+          Sans clé API (réglages ⚙️) : analyse simulée en local. Avec une clé Mistral : reconnaissance réelle par IA.
+          En production sur un site public, passer par un proxy serveur pour protéger la clé.
         </p>
       </main>
     </div>
