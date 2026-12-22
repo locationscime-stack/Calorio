@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: calorio
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: node server/index.js
+    envVars:
+      - key: VITE_BASE
+        value: /
+      - key: MISTRAL_API_KEY
+        sync: false
+      - key: NODE_VERSION
+        value: 22

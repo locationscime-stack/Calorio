@@ -97,30 +97,27 @@ export default function App() {
     reader.readAsDataURL(f);
   };
 
-  const iaActive = cleApi.trim().length > 0;
 
   const analyser = async () => {
     if (!photo) return;
     setEnCours(true);
     setAnalyse(null);
     setErreurAnalyse(null);
-    if (iaActive) {
-      try {
-        const imageReduite = await reduireImage(photo);
-        const plat = await analyserIA(imageReduite, cleApi.trim(), modele.trim() || "mistral-small-latest");
-        const p: Record<string, number> = {};
-        plat.ingredients.forEach((i) => (p[i.nom] = i.g));
-        setAnalyse({ plat, poids: p, confiance: 95, source: "ia" });
-      } catch (e) {
-        setErreurAnalyse(
-          "Échec de l'analyse IA : " +
-          (e instanceof Error ? e.message : String(e)) +
-          ". Vérifiez la clé API dans les réglages (icône ⚙️). Sans clé, l'analyse de démo reste disponible."
-        );
-      }
-      setEnCours(false);
-      return;
+    try {
+      const imageReduite = await reduireImage(photo);
+      const plat = await analyserIA(imageReduite, cleApi.trim(), modele.trim() || "mistral-small-latest");
+      const p: Record<string, number> = {};
+      plat.ingredients.forEach((i) => (p[i.nom] = i.g));
+      setAnalyse({ plat, poids: p, confiance: 95, source: "ia" });
+    } catch (e) {
+      setErreurAnalyse(
+        "Échec de l'analyse IA : " +
+        (e instanceof Error ? e.message : String(e)) +
+        ". Sur GitHub Pages : ajoutez une clé Mistral dans les réglages (⚙️). Sur le déploiement Render, l'analyse passe par le serveur (aucune clé requise). Sinon, l'analyse de démo reste disponible."
+      );
     }
+    setEnCours(false);
+    return;
     // Simulation (démo) : sélection pseudo-aléatoire stable dans la base locale
     const seed = photo.length % PLATS.length;
     setTimeout(() => {
@@ -394,7 +391,7 @@ export default function App() {
                 className="rounded-full px-3 py-1 font-bold text-white"
                 style={{ background: iaActive ? "#2e7d32" : "#cf4436" }}
               >
-                {iaActive ? "IA activée" : "Mode démo"}
+                {iaActive ? "IA activée (clé locale)" : "IA via serveur si déployé, sinon démo"}
               </span>
             </div>
           </section>
@@ -441,7 +438,7 @@ export default function App() {
           {enCours && (
             <div className="mt-4 space-y-2">
               <div className="text-sm italic" style={{ color: theme.moyen }}>
-                {iaActive ? "Analyse IA de la photo en cours…" : "Analyse de démo : reconnaissance des aliments, estimation des volumes…"}
+                {cleApi.trim() ? "Analyse IA de la photo en cours…" : "Analyse IA via le serveur, ou analyse de démo…"}
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ background: theme.doux }}>
                 <div className="h-full w-1/3 animate-pulse rounded-full" style={{ background: theme.moyen }} />
