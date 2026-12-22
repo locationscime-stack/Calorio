@@ -2,6 +2,7 @@ import type { Plat } from "../types";
 import { totals } from "./nutrition";
 
 export const REGIMES = [
+  { id: "normal", label: "Normal" },
   { id: "vegetarien", label: "Végétarien" },
   { id: "vegan", label: "Vegan" },
   { id: "sansgluten", label: "Sans gluten" },

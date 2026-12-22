@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from "react";
 import { PLATS } from "./data/plats";
 import { COULEURS, imcInfo, scoreABCF, totals } from "./lib/nutrition";
 import { compatibilite, REGIMES } from "./lib/regimes";
-import { analyserIA } from "./lib/vision";
+import { analyserIA, reduireImage } from "./lib/vision";
 import { THEMES } from "./themes";
 import type { Profil, Plat, Repas, ThemeId, Theme } from "./types";
 
@@ -64,7 +64,7 @@ export default function App() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [analyse, setAnalyse] = useState<Analyse | null>(null);
   const [enCours, setEnCours] = useState(false);
-  const [regime, setRegime] = useState("vegetarien");
+  const [regime, setRegime] = useState("normal");
   const [journal, setJournal] = useState<Repas[]>([]);
   const [objectif, setObjectif] = useState(2200);
   const [reglagesOuverts, setReglagesOuverts] = useState(false);
@@ -106,7 +106,8 @@ export default function App() {
     setErreurAnalyse(null);
     if (iaActive) {
       try {
-        const plat = await analyserIA(photo, cleApi.trim(), modele.trim() || "mistral-small-latest");
+        const imageReduite = await reduireImage(photo);
+        const plat = await analyserIA(imageReduite, cleApi.trim(), modele.trim() || "mistral-small-latest");
         const p: Record<string, number> = {};
         plat.ingredients.forEach((i) => (p[i.nom] = i.g));
         setAnalyse({ plat, poids: p, confiance: 95, source: "ia" });
