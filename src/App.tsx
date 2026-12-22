@@ -601,6 +601,15 @@ export default function App() {
           )}
         </section>
 
+        <div className="flex items-center gap-2">
+          <span
+            className="inline-flex items-center rounded-full px-4 py-1.5 text-xs font-black tracking-wide"
+            style={{ background: "#22301c" }}
+          >
+            <span style={{ color: "#ffffff" }}>by Charles</span>
+            <span style={{ color: "#ffd400" }}>Etduc</span>
+          </span>
+        </div>
         <p className="pb-4 text-center text-[11px]" style={{ color: theme.fonce, opacity: 0.55 }}>
           Sans clé API (réglages ⚙️) : analyse simulée en local. Avec une clé Mistral : reconnaissance réelle par IA.
           En production sur un site public, passer par un proxy serveur pour protéger la clé.
