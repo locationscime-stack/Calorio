@@ -1,6 +1,6 @@
 import type { Plat, Ing } from "../types";
 
-const PROMPT = "Analyse ce plat photographié. Réponds UNIQUEMENT avec un JSON valide, sans texte autour, au format : {"nom": string, "fibre": number (g/100g), "sel": number (g/100g), "ingredients": [{"nom": string, "g": number (poids estimé en grammes), "kcal": number (kcal/100g), "prot": number (g/100g), "gluc": number (g/100g), "lip": number (g/100g), "vegetarien": boolean, "vegan": boolean, "gluten": boolean (contient du gluten), "lactose": boolean (contient du lactose)}]}";
+const PROMPT = 'Analyse ce plat photographié. Réponds UNIQUEMENT avec un JSON valide, sans texte autour, au format : {"nom": string, "fibre": number (g/100g), "sel": number (g/100g), "ingredients": [{"nom": string, "g": number (poids estimé en grammes), "kcal": number (kcal/100g), "prot": number (g/100g), "gluc": number (g/100g), "lip": number (g/100g), "vegetarien": boolean, "vegan": boolean, "gluten": boolean (contient du gluten), "lactose": boolean (contient du lactose)}]}';
 
 // Appel direct à l'API Mistral (vision). Nécessite une clé API saisie dans les réglages.
 // En production sur un site public : passer par un proxy serveur pour ne pas exposer la clé.
