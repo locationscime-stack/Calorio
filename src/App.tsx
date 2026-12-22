@@ -75,6 +75,7 @@ export default function App() {
   });
   const [codeSaisi, setCodeSaisi] = useState("");
   const [erreurCode, setErreurCode] = useState<string | null>(null);
+  const [visites, setVisites] = useState<{ total: number; mois: number }>({ total: 0, mois: 0 });
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [pseudo, setPseudo] = useState("");
@@ -171,6 +172,31 @@ export default function App() {
 
   const cycleTheme = () =>
     setThemeId((th) => (th === "clair" ? "sombre" : th === "sombre" ? "licorne" : "clair"));
+
+  useEffect(() => {
+    const abacus = "https://abacus.jasoncameron.dev/count/calorio-charlesetduc";
+    const aujourdhui = new Date().toISOString().slice(0, 10);
+    let dejaCompte = false;
+    try { dejaCompte = localStorage.getItem("calorio-visit-day") === aujourdhui; } catch {}
+    const lire = async (url: string): Promise<number> => {
+      try {
+        const r = await fetch(url);
+        const d = await r.json();
+        return Number(d.value) || 0;
+      } catch { return 0; }
+    };
+    (async () => {
+      const moisCle = "visits-" + aujourdhui.slice(0, 7);
+      if (!dejaCompte) {
+        await fetch(abacus + "/visits-total");
+        await fetch(abacus + "/" + moisCle);
+        try { localStorage.setItem("calorio-visit-day", aujourdhui); } catch {}
+      }
+      const total = await lire(abacus + "/visits-total");
+      const mois = await lire(abacus + "/" + moisCle);
+      setVisites({ total, mois });
+    })();
+  }, []);
 
   const partager = async () => {
     const url = "https://calorio-3kns.onrender.com";
@@ -643,6 +669,11 @@ export default function App() {
           </a>
         </div>
         
+        {visites.total > 0 && (
+          <div className="pb-4 text-center text-[11px]" style={{ color: theme.fonce, opacity: 0.55 }}>
+            👁 {visites.total} visites · {visites.mois} ce mois-ci
+          </div>
+        )}
       </main>
     </div>
   );
