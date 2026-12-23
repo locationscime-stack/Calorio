@@ -171,7 +171,10 @@ export default function App() {
     if (fileRef.current) fileRef.current.value = "";
   };
 
-  const consomme = useMemo(() => journalDuJour.reduce((s, r) => s + r.kcal, 0), [journalDuJour]);
+  const consomme = useMemo(
+    () => journal.filter((r) => r.date === AUJOURDHUI).reduce((s, r) => s + r.kcal, 0),
+    [journal]
+  );
 
   const terminerProfil = () => {
     setProfil({ pseudo: pseudo.trim() || "Invité", sexe, age, taille, poids });
