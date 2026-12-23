@@ -58,17 +58,28 @@ const inputStyle = (theme: Theme): React.CSSProperties => ({
 
 type Analyse = { plat: Plat; poids: Record<string, number>; confiance: number; source: "ia" | "demo" };
 
+const AUJOURDHUI = new Date().toISOString().slice(0, 10);
+
+function lireLS<T>(cle: string, defaut: T): T {
+  try {
+    const brut = localStorage.getItem(cle);
+    return brut === null ? defaut : (JSON.parse(brut) as T);
+  } catch { return defaut; }
+}
+
 export default function App() {
-  const [themeId, setThemeId] = useState<ThemeId>("clair");
+  const [themeId, setThemeId] = useState<ThemeId>(() => lireLS<ThemeId>("calorio-theme", "clair"));
   const theme = THEMES[themeId];
-  const [profil, setProfil] = useState<Profil>(null);
-  const [profilEcran, setProfilEcran] = useState(true);
+  const [profil, setProfil] = useState<Profil>(() => lireLS<Profil>("calorio-profil", null));
+  const [profilEcran, setProfilEcran] = useState(() => lireLS<Profil>("calorio-profil", null) === null);
   const [photo, setPhoto] = useState<string | null>(null);
   const [analyse, setAnalyse] = useState<Analyse | null>(null);
   const [enCours, setEnCours] = useState(false);
-  const [regime, setRegime] = useState("normal");
-  const [journal, setJournal] = useState<Repas[]>([]);
-  const [objectif, setObjectif] = useState(2200);
+  const [regime, setRegime] = useState(() => lireLS<string>("calorio-regime", "normal"));
+  const [journal, setJournal] = useState<Repas[]>(() =>
+    lireLS<Repas[]>("calorio-journal", []).map((r) => ({ ...r, date: r.date ?? AUJOURDHUI }))
+  );
+  const [objectif, setObjectif] = useState(() => lireLS<number>("calorio-objectif", 2200));
   const [erreurAnalyse, setErreurAnalyse] = useState<string | null>(null);
   const [deverrouille, setDeverrouille] = useState(() => {
     try { return localStorage.getItem("calorio-acces") === "ok"; } catch { return true; }
@@ -152,6 +163,7 @@ export default function App() {
         kcal: Math.round(t.kcal),
         note,
         heure: hh + ":" + mm,
+        date: AUJOURDHUI,
       },
     ]);
     setAnalyse(null);
@@ -159,7 +171,7 @@ export default function App() {
     if (fileRef.current) fileRef.current.value = "";
   };
 
-  const consomme = useMemo(() => journal.reduce((s, r) => s + r.kcal, 0), [journal]);
+  const consomme = useMemo(() => journalDuJour.reduce((s, r) => s + r.kcal, 0), [journalDuJour]);
 
   const terminerProfil = () => {
     setProfil({ pseudo: pseudo.trim() || "Invité", sexe, age, taille, poids });
@@ -198,6 +210,28 @@ export default function App() {
       setVisites({ total, mois });
     })();
   }, []);
+
+  useEffect(() => { try { localStorage.setItem("calorio-theme", JSON.stringify(themeId)); } catch {} }, [themeId]);
+  useEffect(() => { try { localStorage.setItem("calorio-profil", JSON.stringify(profil)); } catch {} }, [profil]);
+  useEffect(() => { try { localStorage.setItem("calorio-regime", JSON.stringify(regime)); } catch {} }, [regime]);
+  useEffect(() => { try { localStorage.setItem("calorio-objectif", JSON.stringify(objectif)); } catch {} }, [objectif]);
+  useEffect(() => {
+    try {
+      // les photos ne sont pas persistees (limite de stockage)
+      localStorage.setItem("calorio-journal", JSON.stringify(journal.map(({ photo: _p, ...r }) => r)));
+    } catch {}
+  }, [journal]);
+
+  const journalDuJour = useMemo(() => journal.filter((r) => r.date === AUJOURDHUI), [journal]);
+  const historique = useMemo(() => {
+    const parJour = new Map<string, Repas[]>();
+    journal.filter((r) => r.date !== AUJOURDHUI).forEach((r) => {
+      const liste = parJour.get(r.date) ?? [];
+      liste.push(r);
+      parJour.set(r.date, liste);
+    });
+    return Array.from(parJour.entries()).sort((a, b) => (a[0] < b[0] ? 1 : -1));
+  }, [journal]);
 
   const partager = async () => {
     const url = "https://calorio-3kns.onrender.com";
@@ -621,13 +655,13 @@ export default function App() {
               kcal
             </label>
           </div>
-          {journal.length === 0 ? (
+          {journalDuJour.length === 0 ? (
             <p className="rounded-2xl p-6 text-center text-sm" style={{ background: theme.clair, color: theme.fonce, opacity: 0.8 }}>
               Aucun repas enregistré. Analysez une photo pour commencer.
             </p>
           ) : (
             <ul className="space-y-2">
-              {journal.map((r) => (
+              {journalDuJour.map((r) => (
                 <li key={r.id} className="flex items-center gap-3 rounded-2xl border p-3" style={{ borderColor: theme.doux }}>
                   {r.photo && <img src={r.photo} alt="" className="h-12 w-12 rounded-xl object-cover" />}
                   <div className="flex-1">
@@ -670,6 +704,45 @@ export default function App() {
           </a>
         </div>
         
+        {historique.length > 0 && (
+          <section className="rounded-3xl border p-5 shadow-sm" style={{ background: theme.card, borderColor: theme.doux }}>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-bold uppercase tracking-wide" style={{ color: theme.fonce }}>
+                Historique
+              </h2>
+              <button
+                onClick={() => setJournal((j) => j.filter((r) => r.date === AUJOURDHUI))}
+                className="rounded-lg px-2 py-1 text-xs font-semibold"
+                style={{ color: "#cf4436" }}
+                title="Effacer les jours passés"
+              >
+                Effacer
+              </button>
+            </div>
+            <ul className="space-y-2">
+              {historique.map(([jour, repas]) => {
+                const kcal = repas.reduce((s, r) => s + r.kcal, 0);
+                const d = new Date(jour + "T12:00:00");
+                const libelle = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+                return (
+                  <li key={jour} className="flex items-center justify-between rounded-2xl border p-3" style={{ borderColor: theme.doux }}>
+                    <div>
+                      <div className="text-sm font-semibold capitalize" style={{ color: theme.fonce }}>{libelle}</div>
+                      <div className="text-xs" style={{ color: theme.fonce, opacity: 0.7 }}>{repas.length} repas scannés</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-sm font-bold" style={{ color: theme.fonce }}>{kcal} kcal</div>
+                      <div className="text-xs font-bold" style={{ color: kcal > objectif ? "#cf4436" : "#2e7d32" }}>
+                        {kcal > objectif ? "+" : ""}{kcal - objectif} vs objectif
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
         {visites.total > 0 && (
           <div className="pb-4 text-center text-[11px]" style={{ color: theme.fonce, opacity: 0.55 }}>
             👁 {visites.total} visites · {visites.mois} ce mois-ci

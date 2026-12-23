@@ -37,6 +37,7 @@ export type Repas = {
   kcal: number;
   note: string;
   heure: string;
+  date: string; // AAAA-MM-JJ
 };
 
 export type ThemeId = "clair" | "sombre" | "licorne";
