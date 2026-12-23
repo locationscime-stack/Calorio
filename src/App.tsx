@@ -89,11 +89,12 @@ export default function App() {
   const [visites, setVisites] = useState<{ total: number; mois: number }>({ total: 0, mois: 0 });
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const [pseudo, setPseudo] = useState("");
-  const [sexe, setSexe] = useState<"H" | "F" | null>(null);
-  const [age, setAge] = useState(30);
-  const [taille, setTaille] = useState(175);
-  const [poids, setPoids] = useState(75);
+  // champs du profil réhydratés depuis le profil sauvegardé
+  const [pseudo, setPseudo] = useState(() => profil?.pseudo ?? "");
+  const [sexe, setSexe] = useState<"H" | "F" | null>(() => profil?.sexe ?? null);
+  const [age, setAge] = useState(() => profil?.age ?? 30);
+  const [taille, setTaille] = useState(() => profil?.taille ?? 175);
+  const [poids, setPoids] = useState(() => profil?.poids ?? 75);
 
   const imc = taille > 0 ? poids / Math.pow(taille / 100, 2) : 0;
   const imcCat = imcInfo(imc);
