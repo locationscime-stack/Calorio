@@ -79,7 +79,12 @@ export default function App() {
   const [journal, setJournal] = useState<Repas[]>(() =>
     lireLS<Repas[]>("calorio-journal", []).map((r) => ({ ...r, date: r.date ?? AUJOURDHUI }))
   );
-  const [objectif, setObjectif] = useState(() => lireLS<number>("calorio-objectif", 2200));
+  const [objectif, setObjectif] = useState(() => {
+    const stocke = lireLS<number | null>("calorio-objectif", null);
+    if (stocke !== null) return stocke;
+    const p = lireLS<Profil>("calorio-profil", null);
+    return p ? besoinJournalier({ sexe: p.sexe, age: p.age, taille: p.taille, poids: p.poids }) : 2200;
+  });
   const [erreurAnalyse, setErreurAnalyse] = useState<string | null>(null);
   const [deverrouille, setDeverrouille] = useState(() => {
     try { return localStorage.getItem("calorio-acces") === "ok"; } catch { return true; }
@@ -186,7 +191,12 @@ export default function App() {
   const effortRepas = t ? tempsCourse(t.kcal, profil?.poids ?? 0) : null;
 
   const terminerProfil = () => {
-    setProfil({ pseudo: pseudo.trim() || "Invité", sexe, age, taille, poids });
+    const nouveauProfil = { pseudo: pseudo.trim() || "Invité", sexe, age, taille, poids };
+    setProfil(nouveauProfil);
+    // objectif aligné sur le besoin OMS de maintien, persisté avec le profil
+    const besoinOMS = besoinJournalier({ sexe, age, taille, poids });
+    setObjectif(besoinOMS);
+    try { localStorage.setItem("calorio-objectif", JSON.stringify(besoinOMS)); } catch {}
     setProfilEcran(false);
   };
   const passerProfil = () => {
@@ -400,6 +410,12 @@ export default function App() {
             <div className="mt-1 flex justify-between text-[10px]" style={{ color: theme.fonce, opacity: 0.6 }}>
               <span>15</span><span>18,5</span><span>25</span><span>30</span><span>35</span><span>40</span>
             </div>
+          </div>
+
+          <div className="mt-4 rounded-2xl p-3 text-xs" style={{ background: theme.clair, color: theme.fonce }}>
+            📊 Besoin de maintien OMS calculé sur votre profil :
+            <b> {besoinJournalier({ sexe, age, taille, poids })} kcal/j</b>.
+            Cet objectif sera enregistré dans votre profil et utilisé partout dans l'application.
           </div>
 
           <button
