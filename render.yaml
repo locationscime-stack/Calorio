@@ -8,7 +8,7 @@ services:
     envVars:
       - key: VITE_BASE
         value: /
-      - key: MISTRAL_API_KEY
+      - key: CALORIO_MISTRAL_API_KEY
         sync: false
       - key: NODE_VERSION
         value: 22

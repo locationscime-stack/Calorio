@@ -16,9 +16,9 @@ app.post("/api/analyze", async (req, res) => {
     if (!image || typeof image !== "string") {
       return res.status(400).json({ error: "Champ image manquant" });
     }
-    const cleApi = process.env.MISTRAL_API_KEY;
+    const cleApi = process.env.CALORIO_MISTRAL_API_KEY;
     if (!cleApi) {
-      return res.status(500).json({ error: "MISTRAL_API_KEY non configurée sur le serveur" });
+      return res.status(500).json({ error: "CALORIO_MISTRAL_API_KEY non configurée sur le serveur" });
     }
     const reponse = await fetch("https://api.mistral.ai/v1/chat/completions", {
       method: "POST",
