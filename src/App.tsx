@@ -725,17 +725,6 @@ export default function App() {
         </section>
 
         <div className="flex items-center gap-2">
-          <a
-            href="https://locationscime-stack.github.io/CharlesEtduc/"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center rounded-full px-4 py-1.5 text-xs font-black tracking-wide transition active:scale-95"
-            style={{ background: "#22301c" }}
-            title="Page d'accueil CharlesEtduc"
-          >
-            <span style={{ color: "#ffffff" }}>by Charles</span>
-            <span style={{ color: "#ffd400" }}>Etduc</span>
-          </a>
         </div>
         
         {historique.length > 0 && (
@@ -813,6 +802,19 @@ export default function App() {
             👁 {visites.total} visites · {visites.mois} ce mois-ci
           </div>
         )}
+        <div className="pb-5 pt-2 text-center">
+          <a
+            href="https://locationscime-stack.github.io/CharlesEtduc/"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center rounded-full px-4 py-1.5 text-xs font-black tracking-wide transition active:scale-95"
+            style={{ background: "#22301c" }}
+            title="Page d'accueil CharlesEtduc"
+          >
+            <span style={{ color: "#ffffff" }}>by Charles</span>
+            <span style={{ color: "#ffd400" }}>Etduc</span>
+          </a>
+        </div>
       </main>
     </div>
   );
