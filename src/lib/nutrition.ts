@@ -43,3 +43,27 @@ export function imcInfo(imc: number) {
   if (imc < 40) return { label: "Obésité sévère", couleur: "#cf4436" };
   return { label: "Obésité morbide", couleur: "#a02020" };
 }
+
+// Métabolisme de base — équation de Mifflin-St Jeor (référence OMS) :
+// homme : 10 x poids(kg) + 6.25 x taille(cm) - 5 x âge + 5
+// femme : 10 x poids(kg) + 6.25 x taille(cm) - 5 x âge - 161
+export function metabolismeDeBase(p: { sexe: "H" | "F" | null; age: number; taille: number; poids: number }): number {
+  if (p.taille <= 0 || p.poids <= 0) return 0;
+  const base = 10 * p.poids + 6.25 * p.taille - 5 * p.age;
+  return p.sexe === "F" ? base - 161 : base + 5;
+}
+
+// Besoin énergétique journalier OMS : métabolisme de base x niveau d'activité (PAL).
+// PAL 1.4 = vie sédentaire (assise), 1.6 = peu actif, 1.9 = actif.
+export function besoinJournalier(p: { sexe: "H" | "F" | null; age: number; taille: number; poids: number }, pal = 1.4): number {
+  return Math.round(metabolismeDeBase(p) * pal);
+}
+
+// Course à pied : MET 9.8 (environ 9,5 km/h). Dépense kcal/min = MET x 3.5 x poids / 200.
+export function tempsCourse(kcal: number, poidsKg: number): { minutes: number; km: number } {
+  if (kcal <= 0 || poidsKg <= 0) return { minutes: 0, km: 0 };
+  const kcalParMin = (9.8 * 3.5 * poidsKg) / 200;
+  const minutes = kcal / kcalParMin;
+  const km = (minutes / 60) * 9.5;
+  return { minutes: Math.round(minutes), km: Math.round(km * 10) / 10 };
+}

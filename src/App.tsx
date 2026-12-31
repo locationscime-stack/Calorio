@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { PLATS } from "./data/plats";
-import { COULEURS, imcInfo, scoreABCF, totals } from "./lib/nutrition";
+import { COULEURS, imcInfo, scoreABCF, tempsCourse, besoinJournalier, totals } from "./lib/nutrition";
 import { compatibilite, REGIMES } from "./lib/regimes";
 import { analyserIA, reduireImage } from "./lib/vision";
 import { THEMES } from "./themes";
@@ -176,6 +176,14 @@ export default function App() {
     () => journal.filter((r) => r.date === AUJOURDHUI).reduce((s, r) => s + r.kcal, 0),
     [journal]
   );
+
+  // Besoin énergétique OMS (maintien du poids) et effort de compensation
+  const besoin = profil
+    ? besoinJournalier({ sexe: profil.sexe, age: profil.age, taille: profil.taille, poids: profil.poids })
+    : 0;
+  const surplusJour = besoin > 0 ? Math.max(0, consomme - besoin) : 0;
+  const effortJour = tempsCourse(surplusJour, profil?.poids ?? 0);
+  const effortRepas = t ? tempsCourse(t.kcal, profil?.poids ?? 0) : null;
 
   const terminerProfil = () => {
     setProfil({ pseudo: pseudo.trim() || "Invité", sexe, age, taille, poids });
@@ -639,6 +647,12 @@ export default function App() {
             >
               Ajouter au journal ({Math.round(t.kcal)} kcal, note {note})
             </button>
+            {effortRepas && (
+              <div className="mt-3 rounded-2xl p-3 text-xs" style={{ background: theme.clair, color: theme.fonce }}>
+                🏃 Pour éliminer ce repas : <b>{effortRepas.minutes} min</b> de course à pied
+                (≈ {effortRepas.km} km{profil ? ", calculé sur votre poids de " + profil.poids + " kg" : ""}).
+              </div>
+            )}
           </section>
         )}
 
@@ -744,6 +758,37 @@ export default function App() {
                 );
               })}
             </ul>
+          </section>
+        )}
+
+        {besoin > 0 && (
+          <section className="rounded-3xl border p-5 shadow-sm" style={{ background: theme.card, borderColor: theme.doux }}>
+            <h2 className="mb-3 text-sm font-bold uppercase tracking-wide" style={{ color: theme.fonce }}>
+              Maintien du poids · références OMS
+            </h2>
+            <div className="space-y-2 text-sm" style={{ color: theme.fonce }}>
+              <div className="flex items-center justify-between">
+                <span>Besoin de maintien (métabolisme × PAL 1.4)</span>
+                <b>{besoin} kcal/j</b>
+              </div>
+              <div className="flex items-center justify-between">
+                <span>Consommé aujourd'hui</span>
+                <b>{consomme} kcal</b>
+              </div>
+              <div className="flex items-center justify-between">
+                <span>Écart vs besoin de maintien</span>
+                <b style={{ color: consomme - besoin > 0 ? "#cf4436" : "#2e7d32" }}>
+                  {consomme - besoin > 0 ? "+" : ""}{consomme - besoin} kcal
+                </b>
+              </div>
+              <div className="rounded-2xl p-3 text-xs" style={{ background: theme.clair }}>
+                {surplusJour > 0 ? (
+                  <>🏃 Pour compenser l'excédent et maintenir le poids : <b>{effortJour.minutes} min</b> de course à pied (≈ {effortJour.km} km). Sinon, réduire l'apport à {besoin} kcal/j.</>
+                ) : (
+                  <>✅ Vous êtes dans votre besoin de maintien. L'OMS recommande aussi 150 à 300 min d'activité physique modérée par semaine.</>
+                )}
+              </div>
+            </div>
           </section>
         )}
 
